@@ -10,7 +10,8 @@ import redis.asyncio as redis
 
 TEST_DB_DSN = os.environ.get(
     "ATHENA_TEST_DB_DSN",
-    "postgresql://postgres:test@localhost:5433/athenai_test",
+    # Matches the postgres service in docker-compose.yml (host port 5433).
+    "postgresql://athena:athena@localhost:5433/athena",
 )
 
 TEST_REDIS_URL = os.environ.get(
