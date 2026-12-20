@@ -4,6 +4,40 @@
 
 **`docker compose up`** starts the full stack. No API key required to demo.
 
+| **234 tests** (193 unit + 41 integration on real Postgres/Redis) | Routing · retry + circuit breaker · rate limiting | Agent with **parallel tool calls** | Prometheus + Grafana built in |
+|---|---|---|---|
+
+<p align="center">
+  <img src="docs/screenshots/grafana-demo.jpg" alt="Grafana dashboard during the scripted demo: requests per backend, fallbacks, HTTP 429s, agent iterations" width="820">
+  <br><sub>Grafana while <code>scripts/demo.py</code> runs: tier-based routing, failovers when a backend is killed, 429s from the rate limiter, agent loop iterations.</sub>
+</p>
+
+<details open>
+<summary><b>Scripted demo output</b> — <code>python scripts/demo.py --fast</code> (free, mock backends)</summary>
+
+```
+━━ 1. Routing by token-count complexity tier ━━
+   short prompt  (~10 tokens,  LOW tier)  → served by fast-mock
+   long prompt   (~2805 tokens, HIGH tier) → served by smart-mock
+
+━━ 2. Retry + circuit breaker + failover ━━
+   fast-mock just went down. Sending a short prompt (normally → fast-mock)…
+   → answered by smart-mock in 0.10s (3 retries w/ backoff+jitter on fast-mock, then fell over)
+   fast-mock   circuit OPEN (failing)
+   next request → smart-mock in 0.00s (circuit OPEN: fast-mock skipped at routing time, no retries)
+
+━━ 3. Per-client rate limiting (token bucket) ━━
+   30 requests accepted, then HTTP 429 (Retry-After: 1s)
+   a different client is unaffected → HTTP 200
+
+━━ 4. Agent: state machine + parallel tool calls ━━
+   iteration 0: 4 tool calls run in parallel via asyncio.gather → [84, 1024, 25.0, 35]
+   iteration 1: final answer
+```
+
+Run it yourself: [2-minute demo](#2-minute-demo-free-no-api-keys).
+</details>
+
 ---
 
 ## What this is
